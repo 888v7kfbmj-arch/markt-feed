@@ -98,6 +98,23 @@ def laden(req):
         time.sleep(4 * (versuch + 1))
 
 
+XML_ENT = {b"amp", b"lt", b"gt", b"quot", b"apos"}
+
+
+def html_entities_xml(raw):
+    """Benannte HTML-Entities in Zeichenreferenzen umwandeln; unbekannte maskieren statt abzubrechen."""
+    from html.entities import name2codepoint
+
+    def ersetzen(m):
+        n = m.group(1)
+        if n in XML_ENT:
+            return m.group(0)
+        cp = name2codepoint.get(n.decode("ascii", "ignore"))
+        return b"&#%d;" % cp if cp else b"&amp;" + n + b";"
+
+    return re.sub(rb"&([A-Za-z][A-Za-z0-9]{1,31});", ersetzen, raw)
+
+
 def feed_lesen(q, f):
     name = ""
     if "|" in f and not f.startswith("gnews:"):  # "Zeitung|https://…" = Anzeigename der Zeitung
@@ -109,6 +126,7 @@ def feed_lesen(q, f):
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml"})
     raw = laden(req)
     raw = re.sub(rb"<!DOCTYPE[^>]*>", b"", raw, flags=re.I)  # keine DTD-Verarbeitung
+    raw = html_entities_xml(raw)  # z. B. &nbsp; oder &auml; aus HTML-Feeds, die der XML-Leser nicht kennt
     root = ET.fromstring(raw)
     ns = {"a": "http://www.w3.org/2005/Atom"}
     eintraege = root.findall(".//item") or root.findall(".//a:entry", ns)

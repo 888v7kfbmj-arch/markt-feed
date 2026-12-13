@@ -54,6 +54,11 @@ def main():
             print("Archiv entschlüsselt")
         else:
             print("Noch kein Archiv")
+        # Monatsverlauf und Themenlogik (beide verschlüsselt im Projekt)
+        if os.path.exists(pfad("daten", "verlauf.enc")):
+            open(pfad("news", "verlauf.json"), "wb").write(auf(open(pfad("daten", "verlauf.enc")).read()))
+        if os.path.exists(pfad("news", "themen.enc")):
+            open(pfad("news", "themen.js"), "wb").write(auf(open(pfad("news", "themen.enc")).read()))
     elif sys.argv[1:] == ["zu"]:
         os.makedirs(pfad("daten"), exist_ok=True)
         os.makedirs(pfad("web"), exist_ok=True)
@@ -68,6 +73,14 @@ def main():
         enc = zu(json.dumps(d, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
         open(pfad("web", "feed.js"), "w").write('window.FEED_ENC="%s";\n' % enc)
         print("Verschlüsselt: %d Einträge" % len(d["items"]))
+        if os.path.exists(pfad("news", "verlauf.json")):
+            v = open(pfad("news", "verlauf.json"), "rb").read()
+            open(pfad("daten", "verlauf.enc"), "w").write(zu(v))
+            o = json.loads(v)
+            o.pop("ids", None)  # die Seite braucht nur die Monatssummen
+            enc = zu(json.dumps(o, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+            open(pfad("web", "verlauf.js"), "w").write('window.VERLAUF_ENC="%s";\n' % enc)
+            print("Verlauf verschlüsselt: %d Monate" % len(o.get("monate", {})))
     else:
         sys.exit("Aufruf: python krypto.py auf|zu")
 

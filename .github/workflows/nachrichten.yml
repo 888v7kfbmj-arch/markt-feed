@@ -33,15 +33,20 @@ jobs:
       # Ausgaben unterdrückt, damit im öffentlichen Protokoll keine Quellen oder Überschriften erscheinen
       - name: Abrufen
         run: python news/news_aktualisieren.py > /dev/null 2>&1 || { echo "Abruf fehlgeschlagen"; exit 1; }
+      # Monatsverlauf je Thema und Unternehmen; scheitert er, läuft der Feed trotzdem weiter
+      - name: Verlauf fortschreiben
+        run: node news/verlauf.js > /dev/null 2>&1 || echo "Verlauf übersprungen"
       - name: Verschlüsseln
         run: python krypto.py zu
       - name: Speichern
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add daten/archiv.enc web/feed.js
+          git add -A daten web
           if git diff --cached --quiet; then echo "Keine Änderung"; exit 0; fi
           git commit -m "Aktualisierung $(date -u +%Y-%m-%dT%H:%MZ)"
           git push
       - name: Zwischenspeicher leeren
         run: curl -fsS "https://purge.jsdelivr.net/gh/${{ github.repository }}@main/web/feed.js" > /dev/null || true
+      - name: Zwischenspeicher Verlauf leeren
+        run: curl -fsS "https://purge.jsdelivr.net/gh/${{ github.repository }}@main/web/verlauf.js" > /dev/null || true
